@@ -1,235 +1,89 @@
-# NEXA-VA — AI Voice Assistant
+# NEXA-VA
 
-A personal AI assistant with a beautiful web UI. Talk to it, ask questions, search the web, generate images, analyze camera photos, and more. Runs as a local web application and uses external AI, web search and speech services.
+NEXA is a voice-based personal assistant built using Python, FastAPI and JavaScript. The idea behind this project was to go beyond a regular chatbot and build an assistant that can understand a request, decide how to handle it, and perform basic tasks on a computer.
 
-**Quick start:** `pip install -r requirements.txt` → add your `GROQ_API_KEY` to `.env` → `python run.py` → open http://localhost:8000
+The application runs locally in the browser. It uses Groq for language and vision models, Tavily for web search, and FAISS for retrieving relevant context from previous conversations and local notes.
 
 ## Features
 
-### Three Chat Modes
+- Voice and text input with streamed responses and text-to-speech.
+- General chat, live web search and automatic intent routing.
+- Conversation history and context retrieval using a local vector store.
+- Opening websites and supported desktop applications.
+- Excel workbook operations, including reading ranges, updating cells and adding rows.
+- Camera/image analysis and image generation through external APIs.
 
-- **Nexa Mode** (default): The AI automatically decides whether to answer from its knowledge or search the web. A fast classifier routes each message to the right mode in ~200ms.
-- **General Mode**: Answers from Groq AI + your personal learning data. No web search.
-- **Realtime Mode**: Searches the web via Tavily before answering. Gets fresh information (news, scores, prices, etc.).
+## How it works
 
-### Image Generation (Free)
-Say "generate an image of..." and Nexa creates it using Pollinations.ai. Availability depends on the external image service.
+1. The frontend sends the user's text or voice input to the FastAPI backend.
+2. In NEXA mode, the intent classifier identifies whether the request needs a conversation response, web search or a supported task.
+3. The appropriate service handles the request. For conversation responses, relevant context can be retrieved from the FAISS index and passed to the language model.
+4. The backend streams the response to the frontend. Text-to-speech can play the response as it arrives.
 
-### Camera / Vision
-Send a photo or use your webcam. Nexa analyzes the image and answers questions about it using Llama 4 Scout via Groq.
+Web search and image analysis require access to their respective external services. Desktop and Excel integration are primarily intended for Windows.
 
-### Text-to-Speech
-The AI speaks its responses as they stream in. Uses Microsoft Edge's TTS (no API key required). First sentence starts playing before the full response is done.
+## Tech stack
 
-### Voice Input
-Click the mic and speak your question. It auto-sends when you stop talking. Works in Chrome and Safari.
+| Area | Tools |
+|---|---|
+| Backend | Python, FastAPI, Uvicorn |
+| Frontend | HTML, CSS, JavaScript, WebGL |
+| Language models | Groq, LangChain |
+| Memory | FAISS, Sentence Transformers |
+| Web search | Tavily |
+| Speech | Browser Speech Recognition, edge-tts |
+| Desktop and Excel | pywin32, openpyxl |
 
-### Personal Memory (Learning System)
-Put `.txt` files in `database/learning_data/` with any personal information you want Nexa to know. It reads them at startup and uses them as context when answering your questions.
+## Project structure
 
-### Session Persistence
-Conversations are saved to disk. If you restart the server, your chat history is still there.
+```text
+NEXA-VA/
+├── app/
+│   ├── main.py              # API routes and streaming
+│   ├── models.py            # Request and response models
+│   ├── services/            # Chat, intent routing, memory and tasks
+│   └── utils/               # Shared utility functions
+├── frontend/                # Browser interface and audio assets
+├── config.py                # Environment variables and settings
+├── run.py                   # Application entry point
+├── requirements.txt
+├── .env.example
+└── .gitignore
+```
 
-### Multiple API Keys
-Set `GROQ_API_KEY_2`, `GROQ_API_KEY_3`, etc. in `.env` for automatic fallback. If one key hits its rate limit, Nexa switches to the next one automatically.
+The `database/` directory is created when the application runs. It stores local learning notes, chat history, camera captures, Excel files and the vector index. These files are not included in the repository.
 
----
+## Running locally
 
-## Setup
+Use Python 3.10 or newer on Windows. A Groq API key is required for model responses, and a Tavily API key is optional for web search.
 
-For local development only. The server binds to all network interfaces, so avoid exposing it to the internet or untrusted devices. API services may receive user prompts, search queries or images as required by enabled features.
+Clone the repository and install the dependencies:
 
-### What You Need
-
-- Python 3.10 or newer (Windows recommended for desktop integration)
-- A free [Groq API key](https://console.groq.com)
-- (Optional) A free [Tavily API key](https://tavily.com) for web search
-
-### Installation
-
-1. Install dependencies:
 ```bash
+git clone https://github.com/SujalSakla/NEXA-VA.git
+cd NEXA-VA
 pip install -r requirements.txt
 ```
 
-2. Copy `.env.example` to `.env` in the project folder and fill in your own keys:
+Copy `.env.example` to `.env` and fill in your API keys:
+
 ```env
 GROQ_API_KEY=your_groq_key_here
 TAVILY_API_KEY=your_tavily_key_here
-
-# Optional
-ASSISTANT_NAME=Nexa
-NEXA_USER_TITLE=Sir
-NEXA_OWNER_NAME=Your Name
-TTS_VOICE=en-GB-RyanNeural
-TTS_RATE=+22%
 ```
 
-3. Start the server:
+Start the server:
+
 ```bash
 python run.py
 ```
 
-4. Open http://localhost:8000 in your browser.
+Open http://localhost:8000 in a browser that supports speech recognition.
 
----
+Use `GET /health` to check the backend status. If chat fails, check the API key and model availability. If web search fails, check the Tavily key.
 
-## Project Structure
+Do not commit your `.env` file or personal runtime data. Run the application on a trusted network only; the development server listens on all network interfaces and enabled features can send prompts, images or search queries to external services.
 
-```
-NEXA-VA/
-├── frontend/                  # Web UI (HTML, CSS, JS — no build tools)
-│   ├── index.html
-│   ├── style.css
-│   ├── script.js              # Chat, streaming, TTS player, voice input
-│   └── orb.js                 # Animated WebGL orb (GLSL shaders)
-│
-├── app/                       # Backend (FastAPI)
-│   ├── main.py                # All API endpoints, streaming, TTS
-│   ├── models.py              # Request/response data models
-│   ├── services/
-│   │   ├── chat_service.py    # Sessions, history, message flow
-│   │   ├── groq_service.py    # General chat (Groq LLM + vector store)
-│   │   ├── realtime_service.py # Web search + Groq (Realtime mode)
-│   │   ├── brain_service.py   # Two-stage intent classifier (Nexa mode)
-│   │   ├── vector_store.py    # FAISS index + local embeddings (memory)
-│   │   ├── task_executor.py   # Image gen, YouTube, web open, etc.
-│   │   ├── task_manager.py    # Background task queue and polling
-│   │   └── vision_service.py  # Camera/image analysis (Llama 4 Scout)
-│   └── utils/
-│       ├── time_info.py       # Current time for AI system prompt
-│       ├── retry.py           # Retry wrapper for API calls
-│       └── key_rotation.py    # Brain/chat use different API keys
-│
-├── database/                  # Created automatically on first run
-│   ├── learning_data/         # Your .txt files (personal info for the AI)
-│   ├── chats_data/            # Saved conversations (JSON)
-│   └── vector_store/          # FAISS index files
-│
-├── config.py                  # All settings and system prompt
-├── run.py                     # Start the server: python run.py
-├── requirements.txt
-└── .env                       # Your API keys (never commit this file)
-```
+## Project credits
 
----
-
-## How It Works
-
-### Nexa Mode Flow
-1. You send a message
-2. **Brain (8B model, ~200ms):** Classifies your message — is this general knowledge, web search, camera, or a task (image gen, open app, etc.)?
-3. Routes to the right handler
-4. **Chat (70B model):** Writes the actual answer using Groq AI
-5. Answer streams back to you word by word
-
-### Realtime Mode Flow
-1. You send a message
-2. **Query extraction (8B model, ~300ms):** Converts your messy conversational message into a clean search query. "what about him?" → "Elon Musk latest news 2026"
-3. **Tavily search:** Fetches 5 web results with AI-synthesized answer
-4. Search results are injected into the AI prompt
-5. **Groq (70B):** Answers using the search results as source
-
-### Memory/Context Flow
-1. At startup, all your `.txt` files and past conversations are embedded locally using a HuggingFace model
-2. For every message, the top 5 most relevant chunks are retrieved
-3. These chunks are added to the AI's context — so it knows about your personal data
-
----
-
-## Configuration
-
-### All `.env` Settings
-
-| Variable | Required | Default | Description |
-|---|---|---|---|
-| `GROQ_API_KEY` | Yes | — | Your primary Groq API key |
-| `GROQ_API_KEY_2`, `_3`, ... | No | — | Extra keys for auto-fallback |
-| `TAVILY_API_KEY` | No | — | Tavily key for web search |
-| `GROQ_MODEL` | No | `llama-3.3-70b-versatile` | Main chat model |
-| `ASSISTANT_NAME` | No | `Nexa` | Name of the assistant |
-| `NEXA_USER_TITLE` | No | — | How AI addresses you (e.g. "Sir") |
-| `NEXA_OWNER_NAME` | No | — | Your name (so AI knows who it serves) |
-| `TTS_VOICE` | No | `en-GB-RyanNeural` | Text-to-speech voice |
-| `TTS_RATE` | No | `+22%` | Speech speed |
-
-Run `edge-tts --list-voices` to see all available TTS voices.
-
----
-
-## API Endpoints
-
-| Endpoint | What it does |
-|---|---|
-| `POST /chat/stream` | General mode — streaming response |
-| `POST /chat/realtime/stream` | Realtime mode — web search + streaming |
-| `POST /chat/nexa/stream` | Nexa mode — auto-routes, streaming |
-| `POST /chat` | General mode — non-streaming |
-| `POST /chat/realtime` | Realtime mode — non-streaming |
-| `GET /chat/history/{session_id}` | Get full chat history for a session |
-| `POST /tts` | Generate speech audio for any text |
-| `GET /health` | Check server and service status |
-
-**Request format (all chat endpoints):**
-```json
-{
-  "message": "What is the weather like?",
-  "session_id": "optional-existing-session-id",
-  "tts": true
-}
-```
-
----
-
-## Troubleshooting
-
-**Server won't start**
-- Make sure `GROQ_API_KEY` is in your `.env` file
-- Run `pip install -r requirements.txt` again
-- Make sure port 8000 is free
-
-**Realtime mode gives bad answers**
-- Check that `TAVILY_API_KEY` is set in `.env`
-- Look for `[TAVILY]` lines in server logs to confirm search is working
-
-**TTS not working**
-- Click the speaker icon to enable it before sending a message
-- On iPhone: you must tap the speaker icon first (browser security requirement)
-
-**Image generation not working**
-- Make sure the server is running and you can access http://localhost:8000
-- Images are generated by Pollinations.ai — requires internet connection
-
-**Vector store errors**
-- Delete the `database/vector_store/` folder and restart. It rebuilds automatically.
-
-**AI is slow**
-- This is usually a Groq rate limit. Add more API keys (`GROQ_API_KEY_2`, etc.) for automatic fallback.
-
----
-
-## Technologies
-
-| Technology | Purpose |
-|---|---|
-| Groq AI (Llama 3.3 70B) | Main AI responses |
-| Groq AI (Llama 3.1 8B) | Fast intent classification |
-| Groq AI (Llama 4 Scout) | Image/camera analysis (vision) |
-| Tavily | Web search for Realtime mode |
-| Pollinations.ai | Image generation |
-| FAISS | Local vector search (memory) |
-| HuggingFace sentence-transformers | Local text embeddings |
-| edge-tts | Text-to-speech |
-| FastAPI | Backend web framework |
-| LangChain | LLM orchestration |
-| WebGL / GLSL | Animated orb in the UI |
-
----
-
-## Developers
-
-NEXA-VA is a collaborative project developed by **Sujal Sakla** and **Manas Doye**. This repository is maintained by Sujal Sakla.
-
-
-`python run.py` → http://localhost:8000
-
+Developed as a collaborative project by Sujal Sakla and Manas Doye. Repository maintained by Sujal Sakla.
