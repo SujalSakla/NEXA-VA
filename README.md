@@ -1,63 +1,35 @@
 # NEXA-VA
 
-NEXA is a voice-based personal assistant built using Python, FastAPI and JavaScript. The idea behind this project was to go beyond a regular chatbot and build an assistant that can understand a request, decide how to handle it, and perform basic tasks on a computer.
+A personal voice assistant built with Python, FastAPI and JavaScript. NEXA can answer questions, search the web and carry out certain desktop tasks from a browser interface.
 
-The application runs locally in the browser. It uses Groq for language and vision models, Tavily for web search, and FAISS for retrieving relevant context from previous conversations and local notes.
+## What NEXA can do
 
-## Features
+- Accept typed or spoken requests and read responses aloud.
+- Choose between general chat, web search and supported tasks.
+- Use previous chats and local notes as context.
+- Open websites and desktop applications, and work with Excel files.
+- Analyse camera images and generate images using external services.
 
-- Voice and text input with streamed responses and text-to-speech.
-- General chat, live web search and automatic intent routing.
-- Conversation history and context retrieval using a local vector store.
-- Opening websites and supported desktop applications.
-- Excel workbook operations, including reading ranges, updating cells and adding rows.
-- Camera/image analysis and image generation through external APIs.
+## Backend
 
-## How it works
+The browser converts speech to text using the Speech Recognition API. FastAPI receives the message and passes it to the backend services:
 
-1. The frontend sends the user's text or voice input to the FastAPI backend.
-2. In NEXA mode, the intent classifier identifies whether the request needs a conversation response, web search or a supported task.
-3. The appropriate service handles the request. For conversation responses, relevant context can be retrieved from the FAISS index and passed to the language model.
-4. The backend streams the response to the frontend. Text-to-speech can play the response as it arrives.
-
-Web search and image analysis require access to their respective external services. Desktop and Excel integration are primarily intended for Windows.
-
-## Tech stack
-
-| Area | Tools |
+| Module | Role |
 |---|---|
-| Backend | Python, FastAPI, Uvicorn |
-| Frontend | HTML, CSS, JavaScript, WebGL |
-| Language models | Groq, LangChain |
-| Memory | FAISS, Sentence Transformers |
-| Web search | Tavily |
-| Speech | Browser Speech Recognition, edge-tts |
-| Desktop and Excel | pywin32, openpyxl |
+| `brain_service.py` | Classify the request |
+| `chat_service.py` | Manage conversations and route requests |
+| `groq_service.py` | Generate chat responses |
+| `realtime_service.py` | Search the web with Tavily |
+| `vector_store.py` | Retrieve relevant memory with FAISS and sentence embeddings |
+| `task_executor.py` | Handle supported desktop tasks |
+| `excel_service.py` | Read and update Excel workbooks |
+| `vision_service.py` | Send image requests to the vision model |
 
-## Project structure
+The response is streamed back to the frontend, with optional speech output through edge-tts.
 
-```text
-NEXA-VA/
-├── app/
-│   ├── main.py              # API routes and streaming
-│   ├── models.py            # Request and response models
-│   ├── services/            # Chat, intent routing, memory and tasks
-│   └── utils/               # Shared utility functions
-├── frontend/                # Browser interface and audio assets
-├── config.py                # Environment variables and settings
-├── run.py                   # Application entry point
-├── requirements.txt
-├── .env.example
-└── .gitignore
-```
+## Setup
 
-The `database/` directory is created when the application runs. It stores local learning notes, chat history, camera captures, Excel files and the vector index. These files are not included in the repository.
-
-## Running locally
-
-Use Python 3.10 or newer on Windows. A Groq API key is required for model responses, and a Tavily API key is optional for web search.
-
-Clone the repository and install the dependencies:
+Use Python 3.10+ on Windows. The desktop integration uses pywin32. Some features also depend on internet access and API availability.
 
 ```bash
 git clone https://github.com/SujalSakla/NEXA-VA.git
@@ -65,25 +37,32 @@ cd NEXA-VA
 pip install -r requirements.txt
 ```
 
-Copy `.env.example` to `.env` and fill in your API keys:
+Copy `.env.example` to `.env` and add your own Groq API key. Tavily is optional if you do not need web search.
 
 ```env
 GROQ_API_KEY=your_groq_key_here
 TAVILY_API_KEY=your_tavily_key_here
 ```
 
-Start the server:
-
 ```bash
 python run.py
 ```
 
-Open http://localhost:8000 in a browser that supports speech recognition.
+Open http://localhost:8000 in a browser with microphone and speech recognition support. The backend status is available at http://localhost:8000/health.
 
-Use `GET /health` to check the backend status. If chat fails, check the API key and model availability. If web search fails, check the Tavily key.
+## Files
 
-Do not commit your `.env` file or personal runtime data. Run the application on a trusted network only; the development server listens on all network interfaces and enabled features can send prompts, images or search queries to external services.
+```text
+app/          FastAPI routes, services and utilities
+frontend/     HTML, CSS, JavaScript and audio
+config.py     Application settings
+run.py        Server entry point
+```
 
-## Project credits
+The `database/` folder is generated at runtime and stores local notes, chat history, camera captures, workbooks and the vector index. It is ignored by Git along with the real `.env` file.
 
-Developed as a collaborative project by Sujal Sakla and Manas Doye. Repository maintained by Sujal Sakla.
+## Notes
+
+This is a local development project, not a hosted multi-user service. The server binds to all network interfaces; keep it on a trusted network. Enabled external services may receive prompts, images or search queries.
+
+Developed by Sujal Sakla and Manas Doye. Repository maintained by Sujal Sakla.
